@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XON web - YouTube Downloader</title>
+  <link rel="icon" href="{{ url_for('static', filename='xon-logo.ico') }}" type="image/x-icon" />
+  <meta name="description" content="XON web is a simple and fast YouTube video downloader. Enter a video URL and download it directly to your device." />
+  <meta name="keywords" content="YouTube, downloader, video, download, web app, XON web" />
+  <meta name="author" content="XON web team" />
+
+  <!-- Google Fonts for nice clean typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Reset and base styles */
+    * {
+      box-sizing: border-box;
+    }
+    body, html {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #007BFF, #00d4ff);
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Container */
+    .container {
+      background: rgba(255 255 255 / 0.15);
+      border-radius: 20px;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+      width: 400px;
+      max-width: 90vw;
+      padding: 40px 30px 50px 30px;
+      text-align: center;
+      position: relative;
+    }
+
+    /* Logo styling */
+    #logo {
+      margin-bottom: 30px;
+      width: 120px;
+      height: 120px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      filter: drop-shadow(0 0 5px rgba(0,123,255,0.8));
+    }
+    #logo:hover {
+      transform: rotate(15deg) scale(1.1);
+      filter: drop-shadow(0 0 12px rgba(0,255,255,0.9));
+    }
+
+    /* Heading */
+    h1 {
+      font-weight: 700;
+      font-size: 2.8rem;
+      margin-bottom: 25px;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 8px rgba(0,255,255,0.6);
+    }
+
+    /* Input form */
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    input[type="text"] {
+      border: none;
+      border-radius: 12px;
+      padding: 15px 20px;
+      font-size: 1rem;
+      outline: none;
+      background: rgba(255 255 255 / 0.3);
+      color: #fff;
+      box-shadow: inset 0 0 10px rgba(255 255 255 / 0.4);
+      transition: background 0.3s ease;
+    }
+    input[type="text"]:focus {
+      background: rgba(255 255 255 / 0.6);
+      color: #000;
+      box-shadow: inset 0 0 12px #00ffff;
+    }
+
+    button {
+      background: #00d4ff;
+      border: none;
+      padding: 16px 0;
+      font-weight: 700;
+      font-size: 1.2rem;
+      border-radius: 12px;
+      color: #000;
+      cursor: pointer;
+      box-shadow: 0 6px 15px rgba(0, 212, 255, 0.6);
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+    button:hover {
+      background: #00b1cc;
+      box-shadow: 0 8px 25px rgba(0, 177, 204, 0.85);
+    }
+    button:disabled {
+      background: #7fc9e6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Status text */
+    #statusText {
+      margin-top: 28px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      min-height: 30px;
+      color: #a3e9ff;
+      text-shadow: 0 0 8px #00eaff;
+      user-select: none;
+    }
+
+    /* Loading dots animation */
+    .dots span {
+      display: inline-block;
+      animation-name: blink;
+      animation-duration: 1.4s;
+      animation-iteration-count: infinite;
+      animation-fill-mode: both;
+      color: #00ffff;
+      font-weight: 800;
+      font-size: 1.3rem;
+      margin-left: 3px;
+    }
+    .dots span:nth-child(1) {
+      animation-delay: 0s;
+    }
+    .dots span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .dots span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+    @keyframes blink {
+      0%, 80%, 100% {
+        opacity: 0.2;
+      }
+      40% {
+        opacity: 1;
+      }
+    }
+
+    /* Responsive for smaller screens */
+    @media (max-width: 460px) {
+      .container {
+        width: 90vw;
+        padding: 30px 20px 40px 20px;
+      }
+      h1 {
+        font-size: 2.2rem;
+      }
+      #logo {
+        width: 100px;
+        height: 100px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main" aria-label="YouTube downloader web app">
+    <img id="logo" src="{{ url_for('static', filename='xon_logo.svg') }}" alt="XON web logo" />
+    <h1>XON web</h1>
+
+    <form id="downloadForm" aria-describedby="statusText" aria-live="polite">
+      <input type="text" id="urlInput" placeholder="Enter YouTube video URL" aria-label="YouTube video URL" required autocomplete="off" />
+      <button type="submit" id="downloadBtn">Download</button>
+    </form>
+
+    <div id="statusText" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('downloadForm');
+    const statusText = document.getElementById('statusText');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    function setLoadingStatus(text) {
+      statusText.innerHTML = text + '<span class="dots"><span>.</span><span>.</span><span>.</span></span>';
+      statusText.style.color = '#a3e9ff';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) return;
+
+      setLoadingStatus('Starting download');
+      downloadBtn.disabled = true;
+
+      try {
+        const response = await fetch('/start_download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+
+        const sessionId = data.session_id;
+
+        // Poll download status every 1.5s
+        let finished = false;
+        while (!finished) {
+          await new Promise(r => setTimeout(r, 1500));
+          const statusResp = await fetch(`/status/${sessionId}`);
+          const statusData = await statusResp.json();
+
+          if (statusData.status.includes('Error')) {
+            statusText.textContent = 'Error: ' + statusData.status;
+            statusText.style.color = '#ff4d4d';
+            finished = true;
+          } else if (statusData.status.includes('completed')) {
+            statusText.textContent = 'Download complete! Preparing file…';
+            finished = true;
+          } else {
+            setLoadingStatus(statusData.status);
+          }
+        }
+
+        if (!statusText.textContent.startsWith('Error')) {
+          // Trigger browser file download
+          const link = document.createElement('a');
+          link.href = `/get_file/${sessionId}`;
+          link.download = '';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          statusText.textContent = '🎉 Download finished! Check your downloads folder.';
+          statusText.style.color = '#00ffcc';
+        }
+      } catch (error) {
+        statusText.textContent = 'Error: ' + error.message;
+        statusText.style.color = '#ff4d4d';
+      }
+      downloadBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
